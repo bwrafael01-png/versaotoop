@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Economize até 30 mil no seu carro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #ddd;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#startBtn {
+  background: #007bff;
+  color: #fff;
+  border: none;
+  padding: 22px 42px;
+  font-size: 22px;
+  border-radius: 50px;
+  cursor: pointer;
+  animation: pulse 1.4s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+#whatsapp {
+  display: none;
+  width: 100%;
+  max-width: 360px;
+  height: 100vh;
+  max-height: 640px;
+  background: #ece5dd;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 15px rgba(0,0,0,.3);
+}
+
+.header {
+  background: #075e54;
+  color: #fff;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.chat {
+  padding: 10px;
+  height: calc(100% - 60px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.msg {
+  max-width: 80%;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.bot {
+  background: #fff;
+  align-self: flex-start;
+  border-top-left-radius: 0;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.buttons button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 20px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.sim { background: #25d366; color: #fff; }
+.nao { background: #ccc; }
+
+.cta {
+  margin-top: 10px;
+  background: #25d366;
+  color: #fff;
+  padding: 14px;
+  text-align: center;
+  border-radius: 30px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.alt { background: #128c7e; }
+</style>
+</head>
+
+<body>
+
+<button id="startBtn">Descobrir como pagar menos</button>
+
+<div id="whatsapp">
+  <div class="header">
+    <img src="https://i.imgur.com/9XnQZfE.png">
+    <strong>Especialista em Compras</strong>
+  </div>
+  <div class="chat" id="chat"></div>
+</div>
+
+<script>
+const HOTMART_LINK = "https://pay.hotmart.com/I104022494A";
+const chat = document.getElementById("chat");
+const startBtn = document.getElementById("startBtn");
+const whatsapp = document.getElementById("whatsapp");
+
+let voices = [];
+
+function loadVoices() {
+  return new Promise(resolve => {
+    let id = setInterval(() => {
+      voices = speechSynthesis.getVoices();
+      if (voices.length) {
+        clearInterval(id);
+        resolve();
+      }
+    }, 200);
+  });
+}
+
+startBtn.onclick = async () => {
+  startBtn.style.display = "none";
+  whatsapp.style.display = "block";
+
+  await loadVoices(); // garante que a voz carregou
+
+  typeMsg("Oi. Você sabia que dá pra pagar até trinta mil reais a menos em um carro novo?", () => {
+    typeMsg("Você pretende comprar um carro nos próximos seis meses?", showButtons);
+  });
+};
+
+function speak(text) {
+  if (!voices.length) return;
+
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.lang = "pt-BR";
+  msg.rate = 1;
+  msg.pitch = 1;
+
+  const vozBR = voices.find(v => v.lang.toLowerCase().includes("pt"));
+  if (vozBR) msg.voice = vozBR;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(msg);
+}
+
+function typeMsg(text, callback) {
+  const msg = document.createElement("div");
+  msg.className = "msg bot";
+  chat.appendChild(msg);
+
+  speak(text);
+
+  let i = 0;
+  function typing() {
+    if (i < text.length) {
+      msg.textContent += text.charAt(i++);
+      chat.scrollTop = chat.scrollHeight;
+      setTimeout(typing, 35);
+    } else if (callback) {
+      setTimeout(callback, 500);
+    }
+  }
+  typing();
+}
+
+function showButtons() {
+  const box = document.createElement("div");
+  box.className = "buttons";
+  box.innerHTML = `
+    <button class="sim" onclick="answer(true)">Sim</button>
+    <button class="nao" onclick="answer(false)">Não</button>
+  `;
+  chat.appendChild(box);
+}
+
+function answer(isYes) {
+  document.querySelector(".buttons").remove();
+
+  if (isYes) {
+    typeMsg("Ótimo. Quem compra sem essas estratégias normalmente perde muito dinheiro sem perceber.", showOffer);
+  } else {
+    typeMsg("Mesmo assim, conhecer isso antes evita decisões erradas e gastos desnecessários.", showOffer);
+  }
+}
+
+function showOffer() {
+  typeMsg("Esse método só funciona antes de fechar negócio com a concessionária.", () => {
+    const buy = document.createElement("a");
+    buy.className = "cta";
+    buy.href = HOTMART_LINK;
+    buy.target = "_blank";
+    buy.innerText = "👉 Quero economizar até 30 mil";
+    chat.appendChild(buy);
+
+    const zap = document.createElement("a");
+    zap.className = "cta alt";
+    zap.href = "https://wa.me/5511984872151?text=Eu%20quero%20economizar%20at%C3%A9%2030%20mil";
+    zap.target = "_blank";
+    zap.innerText = "📲 Me chama no WhatsApp";
+    chat.appendChild(zap);
+  });
+}
+</script>
+
+</body>
+</html>
